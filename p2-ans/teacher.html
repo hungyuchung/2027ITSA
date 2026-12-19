@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>適性化 AI 學習網站｜教師後台</title>
+<link rel="stylesheet" href="libs/bootstrap.min.css">
+<link rel="stylesheet" href="team053-2.css">
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container">
+    <span class="navbar-brand fw-bold">🧑‍🏫 教師後台｜適性化 AI 學習網站</span>
+    <div>
+      <a class="btn btn-outline-light btn-sm" href="team053-2.html">學生學習端</a>
+      <button id="btnLogout" class="btn btn-warning btn-sm" hidden>登出</button>
+    </div>
+  </div>
+</nav>
+
+<main class="container my-4">
+  <!-- 登入 -->
+  <section id="loginBox" class="card shadow-sm mx-auto" style="max-width:420px" hidden>
+    <div class="card-header fw-bold">教師登入</div>
+    <div class="card-body">
+      <form id="loginForm">
+        <div class="mb-3"><label class="form-label" for="u">帳號</label><input id="u" class="form-control" autocomplete="username" required></div>
+        <div class="mb-3"><label class="form-label" for="p">密碼</label><input id="p" type="password" class="form-control" autocomplete="current-password" required></div>
+        <div id="loginMsg" class="text-danger small mb-2"></div>
+        <button class="btn btn-primary w-100">登入</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 後台 -->
+  <section id="admin" hidden>
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item"><button class="nav-link active" data-tab="tabMat">📚 教材管理</button></li>
+      <li class="nav-item"><button class="nav-link" data-tab="tabDash">📊 學習儀表板</button></li>
+    </ul>
+
+    <!-- 教材管理 -->
+    <div id="tabMat" class="tab">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">上傳共用 PDF 教材（每次上傳建立獨立版本）</div>
+        <div class="card-body">
+          <div class="input-group">
+            <input type="file" id="pdf" class="form-control" accept="application/pdf,.pdf">
+            <button id="btnUpload" class="btn btn-primary">上傳並解析</button>
+          </div>
+          <div id="upMsg" class="small mt-2 pre-wrap"></div>
+        </div>
+      </div>
+      <div class="card shadow-sm">
+        <div class="card-header fw-bold">教材版本清單</div>
+        <div class="card-body" id="matList">載入中…</div>
+      </div>
+    </div>
+
+    <!-- 儀表板 -->
+    <div id="tabDash" class="tab" hidden>
+      <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+        <label for="fMat" class="fw-bold">教材範圍</label>
+        <select id="fMat" class="form-select w-auto"></select>
+        <button id="btnRefresh" class="btn btn-outline-primary">🔄 更新</button>
+      </div>
+      <div class="row g-2 mb-3" id="stats"></div>
+      <div class="row g-3">
+        <div class="col-lg-4">
+          <div class="card shadow-sm"><div class="card-header fw-bold">表現等級人數分布</div>
+            <div class="card-body"><canvas id="chart" height="260"></canvas></div></div>
+        </div>
+        <div class="col-lg-8">
+          <div class="card shadow-sm">
+            <div class="card-header d-flex gap-2 align-items-center">
+              <span class="fw-bold me-auto">學生清單</span>
+              <input id="search" class="form-control form-control-sm w-auto" placeholder="依學號搜尋">
+              <button id="btnSearch" class="btn btn-sm btn-primary">搜尋</button>
+            </div>
+            <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover mb-0">
+              <thead class="table-light"><tr><th>學號</th><th>學習次數</th><th>答題</th><th>首次答對</th><th>重試答對</th><th>首次正確率</th><th>等級</th><th></th></tr></thead>
+              <tbody id="stuBody"></tbody></table></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mt-3" id="histCard" hidden>
+        <div class="card-header fw-bold" id="histTitle"></div>
+        <div class="card-body" id="histBody"></div>
+      </div>
+      <div class="card shadow-sm mt-3" id="detailCard" hidden>
+        <div class="card-header fw-bold" id="detailTitle"></div>
+        <div class="card-body" id="detailBody"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="libs/bootstrap.bundle.min.js"></script>
+<script src="libs/chart.umd.min.js"></script>
+<script src="libs/pdf.min.js"></script>
+<script src="teacher.js"></script>
+</body>
+</html>

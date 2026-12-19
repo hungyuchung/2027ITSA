@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>適性化 AI 學習網站｜學生學習端</title>
+<link rel="stylesheet" href="libs/bootstrap.min.css">
+<link rel="stylesheet" href="team053-2.css">
+</head>
+<body>
+<nav class="navbar navbar-dark bg-primary">
+  <div class="container">
+    <span class="navbar-brand fw-bold">🎓 適性化 AI 學習網站</span>
+    <a class="btn btn-outline-light btn-sm" href="teacher.html">教師登入</a>
+  </div>
+</nav>
+
+<main class="container my-4">
+  <!-- 步驟一：選擇範圍 -->
+  <section id="setup" class="card shadow-sm">
+    <div class="card-header fw-bold">學生學習｜選擇學習範圍</div>
+    <div class="card-body">
+      <div class="mb-3">
+        <label class="form-label" for="sid">學號</label>
+        <input id="sid" class="form-control" placeholder="例如 REF_27001" maxlength="50">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="material">教材（教師提供的共用版本）</label>
+        <select id="material" class="form-select"><option value="">載入中…</option></select>
+      </div>
+      <div class="mb-3" id="unitBox" hidden>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="form-label mb-0">章節（可單選、多選）</span>
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="unitAll">
+            <label class="form-check-label" for="unitAll">全選</label>
+          </div>
+        </div>
+        <div id="units" class="list-group"></div>
+      </div>
+      <div id="setupMsg" class="text-danger small mb-2"></div>
+      <button id="btnCheck" class="btn btn-primary" disabled>下一步：確認範圍</button>
+
+      <div id="confirmBox" class="alert alert-info mt-3" hidden>
+        <div class="fw-bold mb-1">請確認本次學習範圍</div>
+        <div id="confirmText"></div>
+        <div class="mt-2">
+          <button id="btnStart" class="btn btn-success btn-sm">確認並進入學習</button>
+          <button id="btnBack" class="btn btn-outline-secondary btn-sm">返回修改</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 步驟二：學習互動 -->
+  <section id="learn" hidden>
+    <div class="card shadow-sm mb-3">
+      <div class="card-body py-2 d-flex flex-wrap gap-3 small" id="info"></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card shadow-sm">
+          <div class="card-header fw-bold d-flex justify-content-between">
+            <span>AI 導師對話</span>
+            <button id="btnEnd" class="btn btn-outline-danger btn-sm">結束學習</button>
+          </div>
+          <div id="chat" class="chat card-body"></div>
+          <div class="card-footer">
+            <div class="d-flex gap-2 mb-2" id="actionBar">
+              <button id="btnNext" class="btn btn-primary btn-sm">開始／繼續測驗</button>
+            </div>
+            <div class="input-group">
+              <input id="txt" class="form-control" placeholder="輸入問題或反思理由；輸入「結束」「停止」或「Stop」可結束學習">
+              <button id="btnSend" class="btn btn-outline-primary">送出</button>
+            </div>
+            <div id="hintLine" class="form-text"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card shadow-sm" id="qCard" hidden>
+          <div class="card-header d-flex justify-content-between">
+            <span class="fw-bold" id="qTitle">題目</span>
+            <span class="badge" id="qDiff"></span>
+          </div>
+          <div class="card-body">
+            <p id="qStem" class="fw-semibold"></p>
+            <div id="qOpts" class="d-grid gap-2"></div>
+            <div id="qState" class="small text-muted mt-2"></div>
+          </div>
+        </div>
+        <div class="card shadow-sm" id="reportCard" hidden>
+          <div class="card-header fw-bold">📋 學習回報</div>
+          <div class="card-body">
+            <textarea id="report" class="form-control mb-2" rows="12" readonly></textarea>
+            <button id="btnCopy" class="btn btn-outline-primary btn-sm">複製回報</button>
+            <button id="btnNew" class="btn btn-success btn-sm">開始新的學習</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="student.js"></script>
+</body>
+</html>
