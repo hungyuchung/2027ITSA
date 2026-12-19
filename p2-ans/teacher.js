@@ -95,6 +95,12 @@
     $('btnUpload').disabled = false;
   });
 
+  $('btnAiTest').addEventListener('click', async () => {
+    const msg = $('upMsg'); msg.className = 'small mt-2 pre-wrap'; msg.textContent = '測試 AI 連線中…';
+    try { const j = await api('ai_test'); msg.classList.add('text-success'); msg.textContent = `✅ AI 連線成功（模型 ${j.model}，${j.seconds} 秒）：${j.reply}`; }
+    catch (e) { msg.classList.add('text-danger'); msg.textContent = '❌ ' + e.message; }
+  });
+
   // ---------- 儀表板 ----------
   async function loadDashboard() {
     const mid = $('fMat').value || 'all';

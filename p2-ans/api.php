@@ -22,6 +22,12 @@ try {
         case 'me':
             out(['ok' => true, 'teacher' => $_SESSION['teacher'] ?? null]);
 
+        case 'ai_test':
+            require_teacher();
+            $t = microtime(true);
+            $r = ai_chat([['role' => 'user', 'content' => '請只回覆：OK']], 0, 20);
+            out(['ok' => true, 'reply' => $r, 'model' => env('AI_MODEL'), 'seconds' => round(microtime(true) - $t, 1)]);
+
         case 'upload':
             require_teacher();
             out(upload_material($in));
@@ -113,15 +119,17 @@ function upload_material($in) {
          . "3. 所有含教學內容的頁面（包含表格頁、影像文字頁）都必須被某個單元涵蓋。\n"
          . "4. 單元名稱使用繁體中文，可保留英文術語。\n"
          . "輸出格式：{\"title\":\"文件標題\",\"units\":[{\"title\":\"單元名稱\",\"page_start\":2,\"page_end\":3}]}";
-    $units = null; $title = '';
+    $units = null; $title = ''; $why = '';
     for ($i = 0; $i < 2 && !$units; $i++) {
         try {
-            $j = ai_json($sys, "教材共 {$pageCount} 頁，內容如下：\n\n" . $doc, 0.1, 1500, 1);
-        } catch (Throwable $e) { continue; }
-        $title = trim((string)($j['title'] ?? ''));
-        $units = validate_units($j['units'] ?? null, $pageCount);
+            $j = ai_json($sys, "教材共 {$pageCount} 頁，內容如下：\n\n" . $doc, 0.1, 2000, 1);
+        } catch (Throwable $e) { $why = $e->getMessage(); continue; }
+        $title = trim((string)($j['title'] ?? ($j['document_title'] ?? '')));
+        $units = validate_units($j['units'] ?? ($j['chapters'] ?? null), $pageCount);
+        if (!$units) $why = 'AI 回傳的單元格式不正確：' . mb_substr(json_encode($j, JSON_UNESCAPED_UNICODE), 0, 200);
     }
-    if (!$units || $title === '') fail('教材解析失敗（無法辨識學習單元），請重新上傳');
+    if ($units && $title === '') $title = preg_replace('/\.pdf$/i', '', $name);
+    if (!$units) fail("教材解析失敗（無法辨識學習單元），請重新上傳。\n原因：" . $why);
 
     // 建立獨立版本（不覆蓋舊版本）
     do { $ver = bin2hex(random_bytes(4)); } while (q('SELECT 1 FROM materials WHERE version=?', [$ver])->fetch());
@@ -143,13 +151,20 @@ function validate_units($units, $n) {
     if (!is_array($units) || !count($units)) return null;
     $res = [];
     foreach ($units as $u) {
-        $s = (int)($u['page_start'] ?? 0); $e = (int)($u['page_end'] ?? 0); $t = trim((string)($u['title'] ?? ''));
-        if ($t === '' || $s < 1 || $e < $s || $e > $n) return null;
+        if (!is_array($u)) continue;
+        $s = (int)($u['page_start'] ?? $u['start'] ?? 0); $e = (int)($u['page_end'] ?? $u['end'] ?? $s); $t = trim((string)($u['title'] ?? $u['name'] ?? ''));
+        $s = max(1, min($n, $s)); $e = max($s, min($n, $e));
+        if ($t === '' || $s < 1) continue;
         $res[] = ['title' => mb_substr($t, 0, 200), 'page_start' => $s, 'page_end' => $e];
     }
     usort($res, fn($a, $b) => $a['page_start'] <=> $b['page_start']);
-    for ($i = 1; $i < count($res); $i++) if ($res[$i]['page_start'] <= $res[$i - 1]['page_end']) return null;
-    return $res;
+    // 修正重疊：後一單元從前一單元結束的下一頁開始
+    $out = [];
+    foreach ($res as $u) {
+        if ($out) { $prev = end($out); if ($u['page_start'] <= $prev['page_end']) $u['page_start'] = $prev['page_end'] + 1; }
+        if ($u['page_start'] <= $u['page_end']) $out[] = $u;
+    }
+    return count($out) ? $out : null;
 }
 
 // =====================================================================
