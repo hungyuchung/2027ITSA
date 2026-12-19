@@ -57,6 +57,8 @@ function ai_chat($messages, $temperature = 0.4, $max_tokens = 1500) {
     if ($key === '' || $base === '' || $model === '') throw new Exception('AI 環境變數未設定（AI_API_KEY / AI_BASE_URL / AI_MODEL）');
     // AI_BASE_URL 可為 https://xxx/v1 或已含 /chat/completions
     $url = preg_match('#/chat/completions$#', $base) ? $base : $base . '/chat/completions';
+    // 思考型模型會先消耗 token，上限至少 4096
+    $max_tokens = max(4096, (int)$max_tokens);
     $payload = ['model' => $model, 'messages' => $messages, 'temperature' => $temperature, 'max_tokens' => $max_tokens];
     [$http, $res] = ai_post($url, $key, $payload);
     // 部分新模型（如推理模型）不接受 max_tokens／temperature：自動改用相容參數重試
@@ -66,6 +68,12 @@ function ai_chat($messages, $temperature = 0.4, $max_tokens = 1500) {
         [$http, $res] = ai_post($url, $key, $payload);
     }
     $j = json_decode((string)$res, true);
+    // 內容為空且因長度截斷：放大上限重試一次
+    if ($http < 400 && empty($j['choices'][0]['message']['content']) && ($j['choices'][0]['finish_reason'] ?? '') === 'length') {
+        if (isset($payload['max_completion_tokens'])) $payload['max_completion_tokens'] = 16000; else $payload['max_tokens'] = 16000;
+        [$http, $res] = ai_post($url, $key, $payload);
+        $j = json_decode((string)$res, true);
+    }
     if ($http >= 400 || !isset($j['choices'][0]['message']['content'])) {
         throw new Exception('AI 回應錯誤（HTTP ' . $http . '）：' . mb_substr((string)$res, 0, 300));
     }
