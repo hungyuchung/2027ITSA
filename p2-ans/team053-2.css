@@ -13,4 +13,23 @@ body { background: #f3f6fb; }
 .stat-card .lbl { font-size: .8rem; color: #6c757d; }
 .pre-wrap { white-space: pre-wrap; }
 .table td, .table th { vertical-align: middle; }
-.loading::after { content: " ⏳"; }
+.loading::after { content: " …"; }
+
+/* ===== 毛玻璃主視覺 ===== */
+body { background: linear-gradient(135deg, #dfe9f7 0%, #eef0fb 40%, #f6ecf4 100%) fixed; min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+  background: radial-gradient(circle at 15% 20%, rgba(120,160,255,.35), transparent 40%),
+              radial-gradient(circle at 85% 75%, rgba(255,150,200,.28), transparent 45%); }
+.navbar { background: rgba(20, 28, 45, .55) !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.18); }
+.card { background: rgba(255,255,255,.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,.65); border-radius: 1rem; box-shadow: 0 8px 30px rgba(31,45,80,.10) !important; }
+.card-header, .card-footer { background: rgba(255,255,255,.35); border-color: rgba(255,255,255,.5); }
+.card-header:first-child { border-radius: 1rem 1rem 0 0; }
+.chat { background: rgba(255,255,255,.25); }
+.msg.bot { background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.9); }
+.msg.sys { background: rgba(255,243,205,.8); }
+.list-group-item, .form-control, .form-select { background-color: rgba(255,255,255,.7); }
+.table { --bs-table-bg: transparent; }
+.nav-tabs .nav-link.active { background: rgba(255,255,255,.6); }
+.ic { width: 1.1em; height: 1.1em; vertical-align: -0.15em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.navbar .ic { stroke: #fff; }

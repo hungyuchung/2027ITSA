@@ -88,11 +88,11 @@
   }
   function renderInfo() {
     if (!sess) return;
-    $('info').innerHTML = `<span>👤 學號：<b>${esc(sess.student_id)}</b></span>
-      <span>📘 教材：<b>${esc(sess.material_title)}</b>（${sess.version}）</span>
-      <span>📑 範圍：${esc(sess.units)}</span>
-      <span>🎯 目前難度：<b>${sess.difficulty}</b></span>
-      <span>🔁 互動回合：<b>${sess.rounds}</b></span>`;
+    $('info').innerHTML = `<span>學號：<b>${esc(sess.student_id)}</b></span>
+      <span>教材：<b>${esc(sess.material_title)}</b>（${sess.version}）</span>
+      <span>範圍：${esc(sess.units)}</span>
+      <span>目前難度：<b>${sess.difficulty}</b></span>
+      <span>互動回合：<b>${sess.rounds}</b></span>`;
   }
   function renderQuestion() {
     if (!question) { $('qCard').hidden = true; return; }
@@ -151,7 +151,7 @@
         bot('進入下一題之前，有沒有想釐清的地方？可以輸入問題，或直接按「開始／繼續測驗」。');
       }
       renderQuestion();
-    } catch (e) { wait.remove(); sysMsg('⚠️ ' + e.message); }
+    } catch (e) { wait.remove(); sysMsg('' + e.message); }
     lock(false);
   }
   function finish(report) {
@@ -184,7 +184,7 @@
     $('chat').scrollTop = $('chat').scrollHeight;
     return d;
   }
-  const bot = (t, x) => add('bot', '🤖 AI 導師', t, x);
+  const bot = (t, x) => add('bot', 'AI 導師', t, x);
   const me = (t) => add('me', '我', t);
   const sysMsg = (t) => add('sys', '', t);
   function lock(b, btn) { busy = b; if (btn) btn.disabled = b; if (sess) renderPhase(); }
@@ -223,7 +223,7 @@
   $('btnCopy').addEventListener('click', async () => {
     const t = $('report').value;
     try { await navigator.clipboard.writeText(t); } catch (e) { $('report').select(); document.execCommand('copy'); }
-    $('btnCopy').textContent = '已複製 ✔'; setTimeout(() => $('btnCopy').textContent = '複製回報', 1500);
+    $('btnCopy').textContent = '已複製 ✓'; setTimeout(() => $('btnCopy').textContent = '複製回報', 1500);
   });
   $('btnNew').addEventListener('click', () => { sessionStorage.removeItem('team053_sid'); location.reload(); });
 

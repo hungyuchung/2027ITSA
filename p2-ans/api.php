@@ -277,7 +277,7 @@ function q_brief($qq) {
 }
 function cite_text($qq) {
     if (!$qq['cite_quote']) return '';
-    return "\n📖 教材引用（第 {$qq['cite_page']} 頁）：「{$qq['cite_quote']}」";
+    return "\n教材引用（第 {$qq['cite_page']} 頁）：「{$qq['cite_quote']}」";
 }
 function close_message($qq) {
     $o = json_decode($qq['options_json'], true);
@@ -346,7 +346,7 @@ function act_answer($s, $in) {
     if ($qq['state'] === 'await_first') {
         if ($ok) {
             q("UPDATE questions SET first_choice=?, first_correct=1, first_at=?, state='await_reflect' WHERE id=?", [$c, now(), $qq['id']]);
-            $msg = "答對了！👏 在進入下一題前，請至少指出一個「不適合」的選項，並依教材說明它為什麼不符合題目情境。";
+            $msg = "答對了！ 在進入下一題前，請至少指出一個「不適合」的選項，並依教材說明它為什麼不符合題目情境。";
             bump($s, $qq['id'], 'answer_first', "選擇 ({$c})", "首次作答正確。\n" . $msg);
             return ['correct' => true, 'phase' => 'reflect', 'message' => $msg, 'question' => public_question(q('SELECT * FROM questions WHERE id=?', [$qq['id']])->fetch())];
         }
@@ -363,7 +363,7 @@ function act_answer($s, $in) {
         }
         if ($hint === '') throw new Exception('AI 提示產生失敗，請再試一次');
         q("UPDATE questions SET first_choice=?, first_correct=0, first_at=?, hint=?, state='await_retry' WHERE id=?", [$c, now(), $hint, $qq['id']]);
-        $msg = "這次不太對喔，沒關係！💡 提示：{$hint}\n請再想想，重新作答一次。";
+        $msg = "這次不太對喔，沒關係！提示：{$hint}\n請再想想，重新作答一次。";
         bump($s, $qq['id'], 'answer_first', "選擇 ({$c})", "首次作答錯誤。\n" . $msg);
         return ['correct' => false, 'phase' => 'retry', 'message' => $msg, 'question' => public_question(q('SELECT * FROM questions WHERE id=?', [$qq['id']])->fetch())];
     }
@@ -375,7 +375,7 @@ function act_answer($s, $in) {
         $d = set_difficulty($s, $outcome);
         $qq = q('SELECT * FROM questions WHERE id=?', [$qq['id']])->fetch();
         $msg = $ok
-            ? "很棒！經過提示後你找到正確答案了，這代表你已經釐清觀念 👍\n" . close_message($qq) . "\n下一題維持「" . diff_name($d) . "」難度。"
+            ? "很棒！經過提示後你找到正確答案了，這代表你已經釐清觀念 \n" . close_message($qq) . "\n下一題維持「" . diff_name($d) . "」難度。"
             : "這題第二次仍未答對，我們一起來看解說。\n" . close_message($qq) . "\n下一題難度調整為「" . diff_name($d) . "」。";
         bump($s, $qq['id'], 'answer_retry', "重試選擇 ({$c})", ($ok ? "重試答對。\n" : "重試仍答錯。\n") . $msg);
         return ['correct' => $ok, 'phase' => 'closed', 'message' => $msg, 'question' => public_question($qq)];
@@ -411,12 +411,12 @@ function act_reflect($s, $in, $text) {
             q("UPDATE questions SET reflect1=?, reflect1_pass=1, reflect1_feedback=?, outcome='up', state='closed', closed_at=? WHERE id=?", [$text, $fb, now(), $qq['id']]);
             $d = set_difficulty($s, 'up');
             $qq = q('SELECT * FROM questions WHERE id=?', [$qq['id']])->fetch();
-            $msg = "反思通過 ✅ {$fb}\n" . close_message($qq) . "\n下一題難度：" . diff_name($d) . "。";
+            $msg = "反思通過 {$fb}\n" . close_message($qq) . "\n下一題難度：" . diff_name($d) . "。";
             bump($s, $qq['id'], 'reflect', $text, $msg);
             return ['pass' => true, 'phase' => 'closed', 'message' => $msg, 'question' => public_question($qq)];
         }
         q("UPDATE questions SET reflect1=?, reflect1_pass=0, reflect1_feedback=?, state='await_reflect2' WHERE id=?", [$text, $fb, $qq['id']]);
-        $msg = "🤔 {$fb}\n請再說明一次：哪個選項不適合？依教材，它和題目情境哪裡不符？";
+        $msg = "{$fb}\n請再說明一次：哪個選項不適合？依教材，它和題目情境哪裡不符？";
         bump($s, $qq['id'], 'reflect', $text, "反思未通過，追加引導。\n" . $msg);
         return ['pass' => false, 'phase' => 'reflect2', 'message' => $msg, 'question' => public_question(q('SELECT * FROM questions WHERE id=?', [$qq['id']])->fetch())];
     }
@@ -425,7 +425,7 @@ function act_reflect($s, $in, $text) {
     q("UPDATE questions SET reflect2=?, reflect2_pass=?, reflect2_feedback=?, outcome=?, state='closed', closed_at=? WHERE id=?", [$text, $pass ? 1 : 0, $fb, $outcome, now(), $qq['id']]);
     $d = set_difficulty($s, $outcome);
     $qq = q('SELECT * FROM questions WHERE id=?', [$qq['id']])->fetch();
-    $msg = ($pass ? "這次說明清楚了 ✅ {$fb}\n" : "沒關係，我們一起看解說。{$fb}\n") . close_message($qq) . "\n下一題難度：" . diff_name($d) . "。";
+    $msg = ($pass ? "這次說明清楚了 {$fb}\n" : "沒關係，我們一起看解說。{$fb}\n") . close_message($qq) . "\n下一題難度：" . diff_name($d) . "。";
     bump($s, $qq['id'], 'reflect', $text, ($pass ? "追加引導後反思通過。\n" : "追加引導後仍未通過。\n") . $msg);
     return ['pass' => $pass, 'phase' => 'closed', 'message' => $msg, 'question' => public_question($qq)];
 }

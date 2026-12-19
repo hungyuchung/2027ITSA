@@ -87,18 +87,18 @@
       const j = await api('upload', { method: 'POST', body: fd });
       const m = j.material;
       msg.classList.add('text-success');
-      msg.textContent = `✅ 上傳成功：${m.title}｜版本 ${m.version}｜共 ${m.page_count} 頁，辨識出 ${m.units.length} 個學習單元：\n` +
+      msg.textContent = `上傳成功：${m.title}｜版本 ${m.version}｜共 ${m.page_count} 頁，辨識出 ${m.units.length} 個學習單元：\n` +
         m.units.map((u, i) => `${i + 1}. ${u.title}（第 ${u.page_start}–${u.page_end} 頁）`).join('\n');
       $('pdf').value = '';
       loadMaterials();
-    } catch (e) { msg.classList.add('text-danger'); msg.textContent = '❌ ' + e.message; }
+    } catch (e) { msg.classList.add('text-danger'); msg.textContent = '' + e.message; }
     $('btnUpload').disabled = false;
   });
 
   $('btnAiTest').addEventListener('click', async () => {
     const msg = $('upMsg'); msg.className = 'small mt-2 pre-wrap'; msg.textContent = '測試 AI 連線中…';
-    try { const j = await api('ai_test'); msg.classList.add('text-success'); msg.textContent = `✅ AI 連線成功（模型 ${j.model}，${j.seconds} 秒）：${j.reply}`; }
-    catch (e) { msg.classList.add('text-danger'); msg.textContent = '❌ ' + e.message; }
+    try { const j = await api('ai_test'); msg.classList.add('text-success'); msg.textContent = `AI 連線成功（模型 ${j.model}，${j.seconds} 秒）：${j.reply}`; }
+    catch (e) { msg.classList.add('text-danger'); msg.textContent = '' + e.message; }
   });
 
   // ---------- 儀表板 ----------
@@ -159,13 +159,13 @@
       <div class="border rounded p-2 mb-2">
         <div><b>第 ${q.seq} 題</b> <span class="badge bg-info text-dark">${q.difficulty_name}</span> <span class="small text-muted">${q.created_at}｜狀態：${q.state}｜結果：${{ up: '升級', keep: '維持', down: '降級' }[q.outcome] || '未結案'}</span></div>
         <div class="mt-1">${esc(q.stem)}</div>
-        <ul class="mb-1 small">${Object.entries(q.options).map(([k, v]) => `<li>${k === q.answer ? '✅ ' : ''}(${k}) ${esc(v)}</li>`).join('')}</ul>
-        <div class="small">正解：(${q.answer})｜首次作答：${q.first_choice ? `(${q.first_choice}) ${q.first_correct == 1 ? '✔ 正確' : '✘ 錯誤'}｜${q.first_at}` : '尚未作答'}
-          ${q.retry_choice ? `｜重試：(${q.retry_choice}) ${q.retry_correct == 1 ? '✔ 正確' : '✘ 錯誤'}｜${q.retry_at}` : ''}</div>
-        ${q.hint ? `<div class="small">💡 提示：${esc(q.hint)}</div>` : ''}
-        ${q.reflect1 ? `<div class="small">📝 反思一：${esc(q.reflect1)} → AI 判讀：${q.reflect1_pass == 1 ? '通過' : '未通過'}（${esc(q.reflect1_feedback)}）</div>` : ''}
-        ${q.reflect2 ? `<div class="small">📝 反思二：${esc(q.reflect2)} → AI 判讀：${q.reflect2_pass == 1 ? '通過' : '未通過'}（${esc(q.reflect2_feedback)}）</div>` : ''}
-        <div class="small">📖 解說：${esc(q.explanation)}${q.cite_quote ? `<br>引用第 ${q.cite_page} 頁：「${esc(q.cite_quote)}」` : ''}</div>
+        <ul class="mb-1 small">${Object.entries(q.options).map(([k, v]) => `<li>${k === q.answer ? '' : ''}(${k}) ${esc(v)}</li>`).join('')}</ul>
+        <div class="small">正解：(${q.answer})｜首次作答：${q.first_choice ? `(${q.first_choice}) ${q.first_correct == 1 ? '✓ 正確' : '✗ 錯誤'}｜${q.first_at}` : '尚未作答'}
+          ${q.retry_choice ? `｜重試：(${q.retry_choice}) ${q.retry_correct == 1 ? '✓ 正確' : '✗ 錯誤'}｜${q.retry_at}` : ''}</div>
+        ${q.hint ? `<div class="small">提示：${esc(q.hint)}</div>` : ''}
+        ${q.reflect1 ? `<div class="small">反思一：${esc(q.reflect1)} → AI 判讀：${q.reflect1_pass == 1 ? '通過' : '未通過'}（${esc(q.reflect1_feedback)}）</div>` : ''}
+        ${q.reflect2 ? `<div class="small">反思二：${esc(q.reflect2)} → AI 判讀：${q.reflect2_pass == 1 ? '通過' : '未通過'}（${esc(q.reflect2_feedback)}）</div>` : ''}
+        <div class="small">解說：${esc(q.explanation)}${q.cite_quote ? `<br>引用第 ${q.cite_page} 頁：「${esc(q.cite_quote)}」` : ''}</div>
       </div>`).join('') || '<div class="text-muted">尚無題目</div>';
     const ev = j.events.map(e => `<tr><td>${e.round_no}</td><td class="small">${e.created_at}</td><td>${actName[e.action] || e.action}</td>
       <td class="small pre-wrap">${esc(e.student_text)}</td><td class="small pre-wrap">${esc(e.system_text)}</td></tr>`).join('');
