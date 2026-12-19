@@ -3,6 +3,8 @@ require __DIR__ . '/inc/core.php';
 @set_time_limit(300);
 
 $action = $_GET['action'] ?? '';
+// 只有登入／登出需要寫入 session；其餘請求立即釋放 session 鎖，避免 AI 長時間呼叫卡住其他請求
+if (!in_array($action, ['login', 'logout'], true)) session_write_close();
 $in = input();
 
 try {
