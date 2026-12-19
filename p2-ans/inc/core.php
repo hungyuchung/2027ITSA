@@ -4,20 +4,29 @@ date_default_timezone_set('Asia/Taipei');
 session_start();
 
 // 讀取環境變數：優先使用系統環境變數，其次為專案根目錄 .env（不提交，請參考 .env.example）
+$GLOBALS['__ENV'] = [];
 function load_env_file() {
     $f = dirname(__DIR__) . '/.env';
+    if (!is_file($f)) $f = dirname(__DIR__) . '/.env.txt'; // Windows 記事本常被存成 .env.txt
     if (!is_file($f)) return;
-    foreach (file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+    $raw = file_get_contents($f);
+    $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw);           // 去除 UTF-8 BOM
+    if (substr($raw, 0, 2) === "\xFF\xFE") $raw = mb_convert_encoding(substr($raw, 2), 'UTF-8', 'UTF-16LE'); // 記事本 Unicode
+    foreach (preg_split('/\r\n|\r|\n/', $raw) as $line) {
         $line = trim($line);
         if ($line === '' || $line[0] === '#' || strpos($line, '=') === false) continue;
         [$k, $v] = array_map('trim', explode('=', $line, 2));
-        $v = trim($v, "\"'");
-        if (getenv($k) === false || getenv($k) === '') putenv("$k=$v");
+        $GLOBALS['__ENV'][$k] = trim($v, "\"'");
     }
 }
 load_env_file();
-function env($k, $def = '') { $v = getenv($k); return ($v === false || $v === '') ? $def : $v; }
-
+// 優先順序：系統環境變數 > .env 檔
+function env($k, $def = '') {
+    foreach ([getenv($k), $_SERVER[$k] ?? false, $_ENV[$k] ?? false, $GLOBALS['__ENV'][$k] ?? false] as $v) {
+        if ($v !== false && $v !== null && $v !== '') return $v;
+    }
+    return $def;
+}
 function db() {
     static $pdo = null;
     if ($pdo) return $pdo;
@@ -54,7 +63,10 @@ function require_teacher() {
 // ---------- AI：OpenAI 相容介面，由後端讀取 AI_API_KEY / AI_BASE_URL / AI_MODEL ----------
 function ai_chat($messages, $temperature = 0.4, $max_tokens = 1500) {
     $key = env('AI_API_KEY'); $base = rtrim(env('AI_BASE_URL'), '/'); $model = env('AI_MODEL');
-    if ($key === '' || $base === '' || $model === '') throw new Exception('AI 環境變數未設定（AI_API_KEY / AI_BASE_URL / AI_MODEL）');
+    if ($key === '' || $base === '' || $model === '') {
+        $f = dirname(__DIR__) . '/.env';
+        throw new Exception('AI 環境變數未設定（AI_API_KEY / AI_BASE_URL / AI_MODEL）。' . (is_file($f) ? '已找到 .env 但缺少欄位，請檢查欄位名稱與格式。' : '找不到 ' . $f));
+    }
     // AI_BASE_URL 可為 https://xxx/v1 或已含 /chat/completions
     $url = preg_match('#/chat/completions$#', $base) ? $base : $base . '/chat/completions';
     // 思考型模型會先消耗 token，上限至少 4096

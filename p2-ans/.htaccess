@@ -1,5 +1,5 @@
 # 禁止直接下載設定檔與程式內部檔案
-<FilesMatch "^\.(env|env\.example)$">
+<FilesMatch "^\.(env|env\.txt|env\.example)$">
   Require all denied
 </FilesMatch>
 <FilesMatch "\.(sql)$">
