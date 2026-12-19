@@ -57,31 +57,42 @@ function ai_chat($messages, $temperature = 0.4, $max_tokens = 1500) {
     if ($key === '' || $base === '' || $model === '') throw new Exception('AI 環境變數未設定（AI_API_KEY / AI_BASE_URL / AI_MODEL）');
     // AI_BASE_URL 可為 https://xxx/v1 或已含 /chat/completions
     $url = preg_match('#/chat/completions$#', $base) ? $base : $base . '/chat/completions';
-    $body = json_encode(['model' => $model, 'messages' => $messages, 'temperature' => $temperature, 'max_tokens' => $max_tokens], JSON_UNESCAPED_UNICODE);
+    $payload = ['model' => $model, 'messages' => $messages, 'temperature' => $temperature, 'max_tokens' => $max_tokens];
+    [$http, $res] = ai_post($url, $key, $payload);
+    // 部分新模型（如推理模型）不接受 max_tokens／temperature：自動改用相容參數重試
+    if ($http === 400 && preg_match('/max_tokens|temperature|max_completion_tokens/i', (string)$res)) {
+        unset($payload['max_tokens'], $payload['temperature']);
+        $payload['max_completion_tokens'] = max(4000, $max_tokens * 3);
+        [$http, $res] = ai_post($url, $key, $payload);
+    }
+    $j = json_decode((string)$res, true);
+    if ($http >= 400 || !isset($j['choices'][0]['message']['content'])) {
+        throw new Exception('AI 回應錯誤（HTTP ' . $http . '）：' . mb_substr((string)$res, 0, 300));
+    }
+    $c = $j['choices'][0]['message']['content'];
+    if (is_array($c)) $c = implode('', array_map(fn($p) => $p['text'] ?? '', $c));
+    return (string)$c;
+}
+function ai_post($url, $key, $payload) {
+    $body = json_encode($payload, JSON_UNESCAPED_UNICODE);
     $headers = ['Content-Type: application/json', 'Authorization: Bearer ' . $key];
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 120, CURLOPT_CONNECTTIMEOUT => 20]);
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 180, CURLOPT_CONNECTTIMEOUT => 20]);
         $res = curl_exec($ch);
-        $http = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err = curl_error($ch);
         curl_close($ch);
         if ($res === false) throw new Exception('AI 連線失敗：' . $err);
-    } else {
-        $ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'timeout' => 120, 'ignore_errors' => true]]);
-        $res = @file_get_contents($url, false, $ctx);
-        $http = 0;
-        if (isset($http_response_header[0]) && preg_match('#\s(\d{3})\s#', $http_response_header[0], $m)) $http = (int)$m[1];
-        if ($res === false) throw new Exception('AI 連線失敗');
+        return [$http, $res];
     }
-    $j = json_decode($res, true);
-    if ($http >= 400 || !isset($j['choices'][0]['message']['content'])) {
-        throw new Exception('AI 回應錯誤（HTTP ' . $http . '）：' . mb_substr($res, 0, 300));
-    }
-    $c = $j['choices'][0]['message']['content'];
-    if (is_array($c)) $c = implode('', array_map(fn($p) => $p['text'] ?? '', $c));
-    return $c;
+    $ctx = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'timeout' => 180, 'ignore_errors' => true]]);
+    $res = @file_get_contents($url, false, $ctx);
+    $http = 0;
+    if (isset($http_response_header[0]) && preg_match('#\s(\d{3})\s#', $http_response_header[0], $m)) $http = (int)$m[1];
+    if ($res === false) throw new Exception('AI 連線失敗');
+    return [$http, $res];
 }
 // 要求 AI 回傳 JSON，並容錯解析
 function ai_json($system, $user, $temperature = 0.4, $max_tokens = 1800, $tries = 2) {

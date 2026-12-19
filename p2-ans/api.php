@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/inc/core.php';
+@set_time_limit(300);
 
 $action = $_GET['action'] ?? '';
 $in = input();
